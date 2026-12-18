@@ -126,13 +126,14 @@ fire-allowance-tracker/
 ## Development workflow
 
 The repository workflow is defined in **[CLAUDE.md](CLAUDE.md)** — the single
-source of truth. Identity and routing (owner, branches, database schema, Linear
-team) live in the manifest **[.catalyst/app.yml](.catalyst/app.yml)**. In short:
+source of truth. Identity and routing (owner, branches, database schema,
+historical Linear team) live in the manifest **[.catalyst/app.yml](.catalyst/app.yml)**. In short:
 
-- **Every branch is owned by a Linear Issue**, classified as either a **Problem**
-  or an **Idea**. No Issue → no branch → no PR.
-- **Ordinary work happens on an issue-owned task branch in an isolated
-  worktree** — `task/<LINEAR-ID>-<short-description>`, cut from current
+- **Every branch belongs to one task** the operator has requested or authorised,
+  classified as either a **Problem** or an **Idea**. No task → no branch → no PR.
+- **Ordinary work happens on a task branch in an isolated worktree** —
+  `task/<ID>-<short-description>` (or `task/<short-description>` without an Issue
+  identifier), cut from current
   `origin/dev`, pushed to GitHub, and merged via a **pull request with base
   `dev`** (squash merge preferred). There is **no direct-write path to `dev`** or
   `main`. The `feat/`, `fix/`, `docs/` and `chore/` prefixes are **retired**.
