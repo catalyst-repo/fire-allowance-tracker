@@ -34,15 +34,17 @@ jobs:
         run: |
           set -euo pipefail
 
-          # <LINEAR-ID>        uppercase team key + '-' + issue number (APP-65)
+          # <ID>               optional since GOV-611: uppercase key + '-' + number (APP-65)
           # <short-description> one or more lowercase alphanumeric segments
           #                     joined by single hyphens, and never empty
-          PATTERN='^task/[A-Z][A-Z0-9]*-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$'
+          PATTERN='^task/([A-Z][A-Z0-9]*-[0-9]+-)?[a-z0-9]+(-[a-z0-9]+)*$'
 
           echo "Head branch: ${HEAD_REF}"
-          echo "Required form: task/<LINEAR-ID>-<short-description>"
+          echo "Required form: task/<ID>-<short-description> or task/<short-description>"
 
-          if printf '%s\n' "${HEAD_REF}" | grep -Eq "${PATTERN}"; then
+          # Whole-string match: [[ =~ ]] anchors to the entire value, unlike grep,
+          # which accepts any single matching line of a multi-line value.
+          if [[ "${HEAD_REF}" =~ ${PATTERN} ]]; then
             echo "PASS: head branch is a canonical Issue-owned task branch."
             exit 0
           fi
@@ -50,16 +52,16 @@ jobs:
           echo "::error title=Invalid head branch::'${HEAD_REF}' is not a canonical task branch."
           cat <<'EOF'
 
-          This pull request targets `dev` from a branch that no Linear Issue owns.
+          This pull request targets `dev` from a non-canonical branch.
 
-          Required form:  task/<LINEAR-ID>-<short-description>
+          Required form:  task/<ID>-<short-description> or task/<short-description>
           Example:        task/APP-65-head-branch-ci-gate
 
             - `task/` prefix is mandatory. `docs/`, `chore/`, `feat/` and `fix/`
               are retired (CLAUDE.md §3), and the `claude/**` branch a hosted
               session is provisioned on is never the write target.
-            - <LINEAR-ID> is a real Linear identifier: uppercase team key, a
-              hyphen, then the issue number (e.g. APP-65).
+            - <ID> is optional (GOV-611): when present, an uppercase key, a
+              hyphen, then a number (e.g. APP-65).
             - <short-description> must be present and non-empty: lowercase
               alphanumeric words separated by single hyphens.
 

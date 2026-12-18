@@ -7,9 +7,17 @@
 > Fix the other document to match.
 >
 > The one exception is **routing facts** — repository owner, branch names,
-> hosting, database schema, Linear team. Those live in
+> hosting, database schema, historical Linear routing. Those live in
 > [`.catalyst/app.yml`](.catalyst/app.yml), the machine-readable manifest, and
 > this file must agree with it.
+>
+> **Governance status — GOV-611 (December 2026).** Governance v2 is formally
+> retired and is not live authority, Governance v3 is not operational, and Linear
+> is not a required system of record. The rules in this file are this
+> repository's own and stay in force. Citations of Governance v2 fact ids,
+> `CORE_RULES.md`, `canonical-shared-governance/`, the Catalyst v1 task tooling or
+> Linear are historical provenance only. Historical Issue identifiers (`APP-`,
+> `WORK-`, `GOV-`, `CAT-`) and existing Issue-owned branches are kept unchanged.
 
 Fire Allowance Tracker (FAT) is a Next.js 15 + Supabase app. This document
 defines **only** the repository, governance, and Git workflow. It does **not**
@@ -36,37 +44,38 @@ manifest:
 | Which branch is development? | `branches.dev` |
 | Which branch is production? | `branches.production` |
 | Which PostgreSQL schema does the app own? | `database.schema` |
-| Which Linear team and app label route this work? | `linear.team` / `linear.team_key` / `linear.app_label` |
+| Which Linear team and app label historically routed this work? (kept as metadata) | `linear.team` / `linear.team_key` / `linear.app_label` |
 
 For this repository those resolve to: repository `catalyst-repo/fire-allowance-tracker`,
-dev branch `dev`, production branch `main`, database schema **`fat`**, Linear
-team **Workshop** (`WORK`) with app label **Fire Allowance Tracker**. Workshop
+dev branch `dev`, production branch `main`, database schema **`fat`**, and the
+historical Linear routing team **Workshop** (`WORK`) with app label **Fire
+Allowance Tracker**. Workshop
 was formerly the Applications team (`APP`); historical `APP-<n>` identifiers
 still resolve to the same Issues.
 
-If the manifest and reality disagree, **stop and report it** — raise a Linear
-Issue. Do not silently "fix" reality to match the manifest, and do not edit the
+If the manifest and reality disagree, **stop and report it** to the operator.
+Do not silently "fix" reality to match the manifest, and do not edit the
 manifest to match a state you have not verified. Fields that cannot be
 established from repository evidence are **omitted** from the manifest rather
 than guessed; adding a guessed field is a governance defect.
 
 ---
 
-## 2. Work classification and Issue ownership
+## 2. Work classification and task ownership
 
-### Every branch is owned by a Linear Issue
+### Every branch belongs to one task
 
-There is **no anonymous work**. Before any branch is cut, a Linear Issue must
-exist in the team named by `linear.team`, carrying the `linear.app_label` for
-this app. The Issue's identifier (e.g. `APP-11`) becomes part of the branch
-name, so the branch, the PR, and the Issue are traceable to one another.
+There is **no anonymous work**. A task is the work the operator has requested or already authorised; its scope and acceptance outcome come from that request, and no separate confirmation step is added for work that is already authorised. When the task already has an
+Issue identifier (e.g. `APP-11`, `WORK-258`), it becomes part of the branch name so
+the branch, the PR and the Issue stay traceable; otherwise the branch carries a
+short description only. Existing Issue-owned branches keep their names.
 
-No Issue → no branch → no PR.
+No task → no branch → no PR.
 
 ### Classify the work: Problem or Idea
 
-Exactly **two** canonical primary work classifications exist. Every Issue
-carries exactly one of them:
+Exactly **two** canonical primary work classifications exist. Every task is
+exactly one of them:
 
 | Classification | Meaning |
 |----------------|---------|
@@ -77,19 +86,19 @@ A Problem is not "a small Idea in a hurry". If behaviour is wrong, find the root
 cause before writing the fix. An Idea that has been recorded is not thereby
 approved — approval to execute is separate.
 
-Issues additionally carry **Scope** (`App-specific` | `Shared`) and **Purpose**
-(`Codebase` | `Architecture` | `Governance` | `Automations` | `Services`) labels.
-These decide *where an asset belongs*, which matters here: an App-specific
+Work can additionally be described by **Scope** (`App-specific` | `Shared`) and
+**Purpose** (`Codebase` | `Architecture` | `Governance` | `Automations` |
+`Services`). These decide *where an asset belongs*, which matters here: an App-specific
 Architecture document belongs in **this** repository, not in a shared governance
 repository.
 
-### Keep Issues whole
+### Keep tasks whole
 
 If work you are doing turns out to contain an independently meaningful, separable
 piece — a database cleanup, a change to a different repository, a migration that
 stands on its own — **do not absorb it**. Report it as an out-of-scope discovery
-and route it to its own Linear Issue. Scope creep that silently performs
-cross-repository or database work under an unrelated Issue is a governance
+and report it as a separate task. Scope creep that silently performs
+cross-repository or database work under an unrelated task is a governance
 failure, not helpfulness.
 
 ---
@@ -101,42 +110,41 @@ on `main` (`branches.production`). Ordinary work is **never** committed directly
 to `dev` or `main` — there is no direct-write path to either. Every task follows
 the same loop:
 
-1. **Classify and confirm the Issue** (§2). You need its identifier.
+1. **Classify the task** (§2) and note its Issue identifier, if it has one.
 
 2. **Fetch current `origin/dev`.** Never assume a local ref is up to date.
    ```bash
    git fetch origin --prune
    ```
 
-3. **Create an isolated worktree and the issue-owned task branch**, cut from
-   current `origin/dev`. The branch name is
-   **`task/<LINEAR-ID>-<short-description>`** — always the `task/` prefix,
-   always the Linear identifier:
+3. **Create an isolated worktree and the task branch**, cut from current
+   `origin/dev`. The branch name is **`task/<ID>-<short-description>`** — always the
+   `task/` prefix; the `<ID>-` segment is the task's existing Issue identifier and
+   is omitted (`task/<short-description>`) when the task has none:
    ```bash
    git worktree add -b task/APP-11-onboard-fire-allowance-tracker \
      ../worktrees/APP-11 origin/dev
    ```
-   An isolated worktree keeps concurrent Issues from colliding in one checkout
+   An isolated worktree keeps concurrent tasks from colliding in one checkout
    and keeps the primary checkout clean. If a worktree is genuinely impractical,
    a plain branch cut from `origin/dev` with the same name is acceptable — the
    branch naming and the PR target are not negotiable, the worktree is the
    default.
 
    Before creating it, confirm the branch does not already exist
-   (`git ls-remote --heads origin task/<LINEAR-ID>-<short-description>`). If it
+   (`git ls-remote --heads origin <task-branch>`). If it
    does, stop and report rather than reusing or force-updating it.
 
 4. **If this session started on a branch it did not choose, ignore that branch.**
    Hosted Claude Code surfaces provision a container, clone this repository, and check
    the run out on a session branch of their own naming — `claude/<slug>-<suffix>` —
    then state it as the one to develop on. It is **never** the write target
-   (`CORE_RULES.md § 8.2.1.1`). Derive the step-3 branch from the owning Linear Issue,
+   (`CORE_RULES.md § 8.2.1.1`). Derive the step-3 branch from the task,
    create it, and name **both** branches in the run's report so the superseded
    instruction is visible rather than lost.
 
-   This repository carries no Catalyst resolver — the plugin lives in
-   `catalyst-repo/governance` — so the run derives that branch itself with plain
-   `git`. The absence of the tool is not an exemption (`CORE_RULES.md § 8.2.1.2`).
+   Derive and create that branch with plain `git`; no external tool is required
+   (provenance: `CORE_RULES.md § 8.2.1.2`).
    **Never commit or push on the designated branch.** A repository-side head-branch
    check is a backstop that fires after the work is already committed and pushed on
    the wrong branch — it is never the mechanism.
@@ -145,7 +153,7 @@ the same loop:
 
 6. **Push the task branch:**
    ```bash
-   git push -u origin task/<LINEAR-ID>-<short-description>
+   git push -u origin <task-branch>
    ```
 
 7. **Open a pull request with base `dev`** — never `main` for ordinary work, and
@@ -159,9 +167,9 @@ the same loop:
 ### Retired branch prefixes
 
 `feat/`, `fix/`, `docs/`, and `chore/` are **retired**. They produced branches
-that no Issue owned. Do not create them. A branch already in flight under an old
+that no task owned. Do not create them. A branch already in flight under an old
 prefix may finish its current PR, but new work uses
-`task/<LINEAR-ID>-<short-description>`.
+`task/<ID>-<short-description>` or `task/<short-description>`.
 
 ### Post-merge cleanup (order matters)
 
@@ -173,7 +181,7 @@ Do these in order. Do **not** delete the local branch or worktree before local
    merged PR head branches is the required workflow, but it is not guaranteed —
    verify it actually happened:
    ```bash
-   git ls-remote --heads origin task/<LINEAR-ID>-<short-description>   # expect: no output
+   git ls-remote --heads origin <task-branch>   # expect: no output
    ```
    If the remote branch still exists, **stop and report it**. Do not delete it
    manually — **never run `git push --delete`** — and do not change repository
@@ -191,12 +199,12 @@ Do these in order. Do **not** delete the local branch or worktree before local
    anything — e.g. confirm the squash commit is in `git log`:
    ```bash
    git log --oneline -5 dev
-   git branch --merged dev | grep task/<LINEAR-ID>-   # may be empty after squash — see note
+   git branch --merged dev | grep -F '<task-branch>'   # may be empty after squash — see note
    ```
 6. **Remove the worktree, then delete the local branch:**
    ```bash
-   git worktree remove ../worktrees/<LINEAR-ID>
-   git branch -d task/<LINEAR-ID>-<short-description>
+   git worktree remove ../worktrees/<worktree-name>
+   git branch -d <task-branch>
    ```
    - Use `git branch -d` (safe delete) whenever Git accepts it.
    - Squash merging **rewrites the commit identity** — it collapses the branch's
@@ -253,13 +261,13 @@ above.
 
 | Stage | Branch | Action |
 |-------|--------|--------|
-| Classify | — | Linear Issue exists, labelled **Problem** or **Idea**, plus Scope + Purpose |
+| Classify | — | Task requested or authorised; classified **Problem** or **Idea** (Scope + Purpose optional) |
 | Start | `origin/dev` | `git fetch origin --prune`; confirm the task branch does not already exist |
-| Cut | `task/<LINEAR-ID>-<desc>` | Create an **isolated worktree** + branch from `origin/dev` |
-| Work | `task/<LINEAR-ID>-<desc>` | Commit locally in the worktree |
-| Publish | `task/<LINEAR-ID>-<desc>` | Push; open PR with **base `dev`** |
+| Cut | `task/[<ID>-]<desc>` | Create an **isolated worktree** + branch from `origin/dev` |
+| Work | `task/[<ID>-]<desc>` | Commit locally in the worktree |
+| Publish | `task/[<ID>-]<desc>` | Push; open PR with **base `dev`** |
 | Verify | PR | Required checks + Vercel Preview green |
-| Merge | `task/<LINEAR-ID>-<desc>` → `dev` | **Squash merge** (preferred) |
+| Merge | `task/[<ID>-]<desc>` → `dev` | **Squash merge** (preferred) |
 | Cleanup (remote) | — | GitHub deletes the remote head branch — **verify**; stop and report if not. Never `git push --delete` |
 | Sync | `dev` | Fetch → checkout `dev` → `git pull --ff-only origin dev` → prove changes present |
 | Cleanup (local) | — | **Then** `git worktree remove`, then `git branch -d` (`-D` only after proving changes are in `dev`) |

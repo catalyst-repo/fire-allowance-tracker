@@ -10,6 +10,9 @@ type: project
 > the repository workflow, and [`.catalyst/app.yml`](../.catalyst/app.yml) is the
 > source of truth for identity and routing. These rules restate their guardrails
 > for agent use; if they ever diverge, `CLAUDE.md` and the manifest win.
+>
+> **GOV-611:** Governance v2 is retired and Linear is not a required system of
+> record. Historical Issue identifiers and Issue-owned branches are kept unchanged.
 
 ## Read the manifest first
 
@@ -20,26 +23,26 @@ or folder names:
 - `repository` — **`catalyst-repo/fire-allowance-tracker`**
 - `branches.dev` / `branches.production` — **`dev`** / **`main`**
 - `database.schema` — **`fat`**
-- `linear.team` / `linear.team_key` / `linear.app_label` — **Workshop** / **`WORK`** / **Fire Allowance Tracker**
+- `linear.team` / `linear.team_key` / `linear.app_label` — **Workshop** / **`WORK`** / **Fire Allowance Tracker** (historical routing metadata)
 
-If the manifest and reality disagree, **stop and report it** — raise a Linear
-Issue. Do not edit the manifest to match an unverified state, and do not add a
+If the manifest and reality disagree, **stop and report it** to the operator.
+Do not edit the manifest to match an unverified state, and do not add a
 field you cannot establish from repository evidence.
 
 ## Strict Rules
 
-- **Every branch is owned by a Linear Issue.** No Issue → no branch → no PR. The
-  Issue lives in the `Workshop` team (key `WORK`) and carries the
-  `Fire Allowance Tracker` app label.
+- **Every branch belongs to one task.** A task is the work the operator has requested or already authorised; its scope and acceptance outcome come from that request, and no separate confirmation step is added for work that is already authorised. No task → no
+  branch → no PR. An existing Issue identifier (`WORK-<n>`, historically `APP-<n>`)
+  is kept and used in the branch name when the task has one.
 - **Classify the work first — Problem or Idea.** These are the only two canonical
   primary classifications. A **Problem** is wrong/unexpected/unsafe/unclear
   behaviour needing root cause **before** a fix; an **Idea** is new/different/
-  improved work, and **recording an Idea does not approve executing it.** Issues
-  also carry Scope (`App-specific` | `Shared`) and Purpose (`Codebase` |
+  improved work, and **recording an Idea does not approve executing it.** Work
+  can also be described by Scope (`App-specific` | `Shared`) and Purpose (`Codebase` |
   `Architecture` | `Governance` | `Automations` | `Services`).
-- **Work happens on an issue-owned task branch in an isolated worktree.** The
-  branch name is **`task/<LINEAR-ID>-<short-description>`** cut from current
-  `origin/dev`:
+- **Work happens on a task branch in an isolated worktree.** The branch name is
+  **`task/<ID>-<short-description>`** (or `task/<short-description>` when the task
+  has no Issue identifier), cut from current `origin/dev`:
   ```bash
   git fetch origin --prune
   git worktree add -b task/APP-11-onboard-fire-allowance-tracker \
@@ -48,7 +51,8 @@ field you cannot establish from repository evidence.
   Confirm the branch does not already exist before creating it; if it does, stop
   and report rather than reusing or force-updating it.
 - **`feat/`, `fix/`, `docs/` and `chore/` prefixes are retired.** Do not create
-  them. New work always uses `task/<LINEAR-ID>-<short-description>`.
+  them. New work always uses `task/<ID>-<short-description>` or
+  `task/<short-description>`.
 - **There is no direct-write path to `dev`.** Ordinary work is never committed or
   pushed straight to `dev` (or `main`) — it merges via a **pull request with base
   `dev`**, squash merge preferred.
@@ -67,21 +71,21 @@ field you cannot establish from repository evidence.
   targets `main`. Production is a separate, approved `dev → main` promotion.
 - **Always verify Vercel Preview before merge** — the PR's Vercel Preview must be
   tested and confirmed working before merge.
-- **Keep Issues whole.** If you discover independently meaningful work — a
+- **Keep tasks whole.** If you discover independently meaningful work — a
   database cleanup, a change in another repository, a standalone migration — do
-  **not** absorb it into the current Issue. Report it as an out-of-scope discovery
-  and route it to its own Linear Issue.
+  **not** absorb it into the current task. Report it as an out-of-scope discovery
+  and a separate task.
 
 ## Active Branch Safety
 
 Before editing any file or running any write operation (commit, push, merge, reset, rebase):
 
-- **Check the active branch first** — verify you are on the Issue's
-  `task/<LINEAR-ID>-<short-description>` branch, not on `dev` or `main`.
+- **Check the active branch first** — verify you are on the task's
+  `task/[<ID>-]<short-description>` branch, not on `dev` or `main`.
 - **Stop immediately if the active branch is `main`** — do not edit files and do
   not run any write operation; halt and ask Danny.
 - **Stop if the active branch is `dev`** — ordinary work does not belong there.
-  Cut the issue-owned task branch first.
+  Cut the task branch first.
 - **Never modify `main` without approval** — do not commit, push, merge, reset,
   rebase, or otherwise modify `main` without Danny's explicit approval in the
   current conversation.
@@ -90,7 +94,7 @@ Before editing any file or running any write operation (commit, push, merge, res
 
 | Branch | Role |
 |---|---|
-| `task/<LINEAR-ID>-<desc>` | Issue-owned task branch in an isolated worktree — the only place ordinary work happens |
+| `task/[<ID>-]<desc>` | Task branch in an isolated worktree — the only place ordinary work happens |
 | `dev` | Integration branch — reached **only** by PR merge; Vercel preview |
 | `main` | Production — Vercel production deployment; explicitly approved promotion only |
 
